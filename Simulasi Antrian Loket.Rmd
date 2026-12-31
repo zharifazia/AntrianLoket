@@ -1,0 +1,60 @@
+```{r}
+library(shiny)
+
+ui <- fluidPage(
+  titlePanel("Hitung Antrian M/M/1"),
+  
+  sidebarLayout(
+    sidebarPanel(
+      numericInput("lambda", "Kedatangan per jam (lambda):", value = 8, min = 1),
+      numericInput("mu", "Pelayanan per jam (mu):", value = 10, min = 1)
+    ),
+    
+    mainPanel(
+      h4("Hasil Perhitungan"),
+      verbatimTextOutput("hasil"),
+      plotOutput("grafik")
+    )
+  )
+)
+
+server <- function(input, output) {
+  
+  output$hasil <- renderPrint({
+    l <- input$lambda
+    m <- input$mu
+    
+    if (l >= m) {
+      cat("Antrian numpuk (lambda harus lebih kecil dari mu)\n")
+    } else {
+      rho <- l / m
+      lq <- (rho^2) / (1 - rho)
+      wq <- (lq / l) * 60
+      
+      cat("Kesibukan (rho):", round(rho * 100, 1), "%\n")
+      cat("Rata-rata antrian (Lq):", round(lq, 2), "orang\n")
+      cat("Waktu tunggu (Wq):", round(wq, 1), "menit\n")
+    }
+  })
+  
+  output$grafik <- renderPlot({
+    l <- input$lambda
+    m <- input$mu
+    
+    if (l < m) {
+      # coba bandingkan kalau kedatangannya beda-beda
+      daftar_l <- seq(1, m - 1, by = 1)
+      rho_vec <- daftar_l / m
+      wq_vec <- ((rho_vec^2 / (1 - rho_vec)) / daftar_l) * 60
+      
+      barplot(wq_vec, names.arg = daftar_l,
+              xlab = "Jumlah Kedatangan / Jam (lambda)",
+              ylab = "Waktu Tunggu (menit)",
+              main = "Efek Kenaikan Kedatangan ke Waktu Tunggu")
+    }
+  })
+}
+
+shinyApp(ui = ui, server = server)
+```
+
